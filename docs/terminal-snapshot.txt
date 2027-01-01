@@ -1,0 +1,28 @@
+tradecursor  Bonk  Bonk  DezXA…PB263
+price $0.00000193   24h +2.51%   orca   15m   200 bars · jupiter
+mcap $169.66M   fdv $171.34M   liq $208.7K   vol $50.6K   txns 6937   age 4y
+
+   1.94e-6 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢸⣾⡆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+           │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣸⡞⢻⣇⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⠀
+           │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠀⠀⠀⢸⡇⠀⠈⢸⣇⡀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣾⣷
+           │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣤⣼⣾⡆⠀⠀⠀⠀⠀⢰⡾⠃⠀⠀⠘⢸⡇⠀⢀⠀⠀⠀⢰⣴⡄⢸⡇⠀
+           │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣸⣿⠈⢸⣿⣸⣴⢾⣦⣰⣸⡇⠀⠀⠀⠀⢸⣇⢰⣾⢶⡄⢀⣸⣿⡇⢸⡇⠀
+           │⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣸⡟⠀⠀⠈⠉⠁⠈⠘⠈⠸⢻⠃⠀⠀⠀⠀⢸⣿⣾⠃⠘⢻⣾⡏⠘⢳⣾⡇⠀
+           │⠀⠀⠀⠀⢀⢠⣠⣠⢸⣴⣄⣀⡀⠀⠀⠀⢠⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣼⢼⢶⣾⣤⡄⠀⠀⠀⠀⠀⢰⣼⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⠈⠀⠀⠀⠘⠛⠃⠀⠘⠀⠀⠀
+           │⢸⣰⡀⠀⢸⡿⠹⠿⠏⢹⣿⣿⣇⠀⠀⠀⢸⣾⢲⢾⢶⡆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⡿⠁⠀⠘⠻⠻⠹⢧⣤⣀⠀⢰⣾⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+           │⢸⣿⣧⠀⢸⡇⠀⠀⠀⠀⠀⢸⣿⢀⢀⣰⡞⠋⠸⠀⢸⣷⢀⢠⣴⣼⣴⣼⡀⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢸⡇⠀⠀⠀⠀⠀⠀⠀⢸⣿⣼⠏⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+           │⠘⢻⣿⣤⣼⡇⠀⠀⠀⠀⠀⠘⠛⢻⣿⡟⠀⠀⠀⠀⠈⠉⢹⠹⠙⠻⠛⠸⢿⢾⣾⣿⢹⡇⠀⠀⠀⠀⠀⠀⢸⡿⠁⠀⠀⠀⠀⠀⠀⠀⠈⠹⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+           │⠀⠘⠙⠹⠉⠁⠀⠀⠀⠀⠀⠀⠀⠈⠉⠁⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠈⠀⠀⠀⢸⣇⢀⢠⣤⣴⡀⢀⣸⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+   1.88e-6 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⠹⢿⠞⠋⠘⠹⢿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+
+safety
+  [info] Mint authority renounced — No mint authority is set, so new supply cannot be minted through the mint account.
+  [info] Freeze authority renounced — No freeze authority is set on the mint.
+  [warn] Holder concentration is elevated — The largest holders account for about 30.3% of supply.
+  [info] Liquidity is present on the top pair — The top pair shows about $208,658 of liquidity on orca.
+  [warn] LP lock or burn is not fully verified — v1 reports pool liquidity from DexScreener. It does not prove that LP tokens are locked or burned.
+
+paper  cash $10,000.00  equity $10,000.00  uPnL $0.00
+agents  key needed  ·  set OPENAI_API_KEY to enable Safety / Market / Strategy
+
+Not financial advice. Memecoins are extremely risky. Paper trading only — no wallet, no real orders, no private keys.

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "ES2022"
+  },
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./apps/cli" },
+    { "path": "./apps/web" }
+  ]
+}
