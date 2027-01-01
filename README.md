@@ -92,7 +92,7 @@ npx tradecursor --provider claude-cli BONK
 npx tradecursor --provider codex-cli BONK
 ```
 
-In the TUI, click **Connect** in the agents pane and pick a provider. In the web app, click **Connect**.
+In the TUI, click **Connect** in the agents pane and pick a provider. In the web app, click **Connect** and choose a provider card. Each card shows a bundled brand icon and a status badge: connected, detected, needs key, or not available.
 
 ![tradecursor TUI Connect panel](docs/tui-connect.png)
 

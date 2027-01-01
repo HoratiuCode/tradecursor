@@ -1,0 +1,6 @@
+Brand icons in this folder are Simple Icons SVGs, bundled locally.
+
+- claude.svg, claude-code.svg, anthropic.svg, cursor.svg, mcp.svg: simple-icons 16.42.0
+- openai.svg: simple-icons 11.15.0 (the OpenAI mark is no longer shipped in current simple-icons)
+
+Simple Icons is released under CC0-1.0. Brand names and logos remain trademarks of their owners and are used here only to identify the corresponding integration.

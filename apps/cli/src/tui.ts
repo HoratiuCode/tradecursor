@@ -495,10 +495,25 @@ export async function renderTui(props: Props) {
     const status = providerStatus();
     return [
       `active: ${status.active ?? "none"}  requested: ${status.requested}`,
-      ...listProviders().map(
-        (provider) =>
-          `${provider.available ? "●" : "○"} ${provider.id}  ${provider.label}  ${provider.detail}`,
-      ),
+      ...listProviders().map((provider) => {
+        const badge =
+          status.active === provider.id
+            ? "connected"
+            : provider.available
+              ? "detected"
+              : provider.id === "openai" || provider.id === "anthropic"
+                ? "needs key"
+                : "not available";
+        const mark =
+          provider.id === "claude-cli"
+            ? "Claude"
+            : provider.id === "codex-cli"
+              ? "Codex"
+              : provider.id === "anthropic"
+                ? "Anthropic"
+                : "OpenAI";
+        return `${provider.available ? "●" : "○"} ${mark}  ${provider.label}  [${badge}]`;
+      }),
       "MCP: tradecursor mcp   web: /api/mcp",
       "Paper only. No wallet, no real transactions.",
     ];

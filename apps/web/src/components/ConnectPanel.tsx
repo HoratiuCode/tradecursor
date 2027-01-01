@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BrandIcon } from "@/components/BrandIcon";
+import { providerBadge, type ProviderBadge } from "@/lib/provider-badge";
 
 type Provider = {
   id: string;
@@ -17,6 +19,59 @@ type Status = {
   localCliNote?: string;
 };
 
+const CARDS: Array<{
+  id: string;
+  name: string;
+  icon: string;
+  blurb: string;
+}> = [
+  {
+    id: "claude-cli",
+    name: "Claude Code",
+    icon: "/icons/claude-code.svg",
+    blurb: "Uses the local claude CLI and your existing Claude subscription.",
+  },
+  {
+    id: "codex-cli",
+    name: "OpenAI Codex",
+    icon: "/icons/openai.svg",
+    blurb: "Uses the local codex CLI and your existing Codex subscription.",
+  },
+  {
+    id: "openai",
+    name: "OpenAI-compatible API",
+    icon: "/icons/openai.svg",
+    blurb: "Uses OPENAI_API_KEY or a key saved for this server process.",
+  },
+  {
+    id: "anthropic",
+    name: "Anthropic API",
+    icon: "/icons/anthropic.svg",
+    blurb: "Uses ANTHROPIC_API_KEY or a key saved for this server process.",
+  },
+];
+
+const MCP_CLIENTS = [
+  {
+    id: "cursor",
+    name: "Cursor",
+    icon: "/icons/cursor.svg",
+    blurb: "Add tradecursor as an MCP server in Cursor.",
+  },
+  {
+    id: "claude-mcp",
+    name: "Claude",
+    icon: "/icons/claude.svg",
+    blurb: "Add tradecursor mcp to Claude Code or Claude Desktop.",
+  },
+  {
+    id: "codex-mcp",
+    name: "Codex",
+    icon: "/icons/openai.svg",
+    blurb: "Add tradecursor mcp to Codex.",
+  },
+];
+
 const CLAUDE_SNIPPET = `{
   "mcpServers": {
     "tradecursor": {
@@ -30,14 +85,29 @@ const CODEX_SNIPPET = `[mcp_servers.tradecursor]
 command = "npx"
 args = ["tradecursor", "mcp"]`;
 
+const CURSOR_SNIPPET = `{
+  "mcpServers": {
+    "tradecursor": {
+      "url": "http://127.0.0.1:3000/api/mcp"
+    }
+  }
+}`;
+
+function badgeClass(badge: ProviderBadge) {
+  if (badge === "connected") return "bg-up/15 text-up";
+  if (badge === "detected") return "bg-accent/15 text-accent";
+  if (badge === "needs key") return "bg-warn/15 text-warn";
+  return "bg-panel text-muted";
+}
+
 export function ConnectPanel({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<Status | null>(null);
-  const [provider, setProvider] = useState("auto");
   const [openaiKey, setOpenaiKey] = useState("");
   const [anthropicKey, setAnthropicKey] = useState("");
   const [mcpUrl, setMcpUrl] = useState("");
   const [mcpTools, setMcpTools] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [mcpFocus, setMcpFocus] = useState<string | null>(null);
   const endpoint =
     typeof window === "undefined" ? "/api/mcp" : `${window.location.origin}/api/mcp`;
 
@@ -46,9 +116,7 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
     fetch("/api/providers")
       .then((response) => response.json())
       .then((data: Status) => {
-        if (cancelled) return;
-        setStatus(data);
-        setProvider(data.requested || "auto");
+        if (!cancelled) setStatus(data);
       })
       .catch(() => {
         if (!cancelled) setMessage("Could not load provider status.");
@@ -58,7 +126,7 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  async function save() {
+  async function selectProvider(provider: string) {
     const response = await fetch("/api/providers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -72,7 +140,7 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
     setStatus(data);
     setOpenaiKey("");
     setAnthropicKey("");
-    setMessage(data.configured ? `Using ${data.active}` : "No provider available yet.");
+    setMessage(data.configured ? `Using ${data.active}` : "Selected, but that provider is not available yet.");
   }
 
   async function probeMcp() {
@@ -93,13 +161,15 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const providers = status?.providers ?? [];
+
   return (
     <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-lg border border-line bg-panel p-4 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-lg border border-line bg-panel p-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-[10px] uppercase tracking-[0.16em] text-muted">Connect</div>
-            <h2 className="text-lg font-semibold">AI provider and MCP</h2>
+            <h2 className="text-lg font-semibold">AI providers and MCP clients</h2>
           </div>
           <button type="button" onClick={onClose} className="text-sm text-muted hover:text-text">
             Close
@@ -107,35 +177,56 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="mt-2 text-xs leading-5 text-muted">
-          The browser cannot spawn local CLIs. Claude Code and Codex work when this app is served by
-          the local <span className="font-mono text-text">tradecursor web</span> process on the same
-          machine. A remote deploy needs an API key. Keys entered here stay in server memory for this
-          process and are never written to the repo.
+          Click a card to select it. The browser cannot spawn local CLIs. Claude Code and Codex work
+          when this app is served by local <span className="font-mono text-text">tradecursor web</span>.
+          A remote deploy needs an API key.
         </p>
 
-        <div className="mt-4 grid gap-2">
-          {(status?.providers ?? []).map((item) => (
-            <label key={item.id} className="flex items-start gap-2 rounded border border-line bg-panel-2 px-3 py-2 text-sm">
-              <input
-                type="radio"
-                name="provider"
-                checked={provider === item.id}
-                onChange={() => setProvider(item.id)}
-              />
-              <span>
-                <span className="font-medium">{item.label}</span>
-                <span className={item.available ? "ml-2 text-up" : "ml-2 text-warn"}>
-                  {item.available ? "available" : "unavailable"}
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">{item.detail}</span>
-              </span>
-            </label>
-          ))}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="radio" name="provider" checked={provider === "auto"} onChange={() => setProvider("auto")} />
-            Auto-detect
-          </label>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {CARDS.map((card) => {
+            const live = providers.find((item) => item.id === card.id);
+            const badge = providerBadge({
+              id: card.id,
+              available: Boolean(live?.available),
+              active: status?.active ?? null,
+            });
+            const selected = status?.requested === card.id || status?.active === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => void selectProvider(card.id)}
+                className={`rounded-lg border p-3 text-left transition ${
+                  selected ? "border-accent bg-accent/10" : "border-line bg-panel-2 hover:border-accent/50"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <BrandIcon src={card.icon} label={card.name} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-medium">{card.name}</div>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide ${badgeClass(badge)}`}>
+                        {badge}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-muted">{card.blurb}</p>
+                    <p className="mt-1 text-[11px] text-muted">{live?.detail ?? "Checking…"}</p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => void selectProvider("auto")}
+          className={`mt-3 rounded-full border px-3 py-1 text-xs ${
+            status?.requested === "auto" ? "border-accent text-accent" : "border-line text-muted"
+          }`}
+        >
+          Auto-detect
+        </button>
 
         <div className="mt-3 grid gap-2 md:grid-cols-2">
           <input
@@ -153,20 +244,38 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
             className="rounded border border-line bg-panel-2 px-2 py-1.5 text-sm outline-none"
           />
         </div>
-        <button type="button" onClick={() => void save()} className="mt-2 rounded bg-accent/20 px-3 py-1.5 text-sm text-accent">
-          Save provider
-        </button>
+        <p className="mt-1 text-[11px] text-muted">
+          Keys stay in server memory for this process. Click the matching API card after entering a key.
+        </p>
 
         <div className="mt-5 border-t border-line pt-4">
-          <div className="text-sm font-medium">tradecursor MCP endpoint</div>
+          <div className="text-sm font-medium">MCP clients</div>
           <p className="mt-1 font-mono text-xs text-accent">{endpoint}</p>
-          <p className="mt-2 text-xs text-muted">Claude Code</p>
-          <pre className="mt-1 overflow-auto rounded bg-panel-2 p-2 font-mono text-[11px] text-muted">{CLAUDE_SNIPPET}</pre>
-          <p className="mt-2 text-xs text-muted">Codex</p>
-          <pre className="mt-1 overflow-auto rounded bg-panel-2 p-2 font-mono text-[11px] text-muted">{CODEX_SNIPPET}</pre>
-          <p className="mt-2 text-xs text-muted">
-            HTTP clients can use <span className="font-mono">{endpoint}</span> with streamable HTTP.
-          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {MCP_CLIENTS.map((client) => (
+              <button
+                key={client.id}
+                type="button"
+                onClick={() => setMcpFocus(client.id)}
+                className={`rounded-lg border p-3 text-left ${
+                  mcpFocus === client.id ? "border-accent bg-accent/10" : "border-line bg-panel-2"
+                }`}
+              >
+                <BrandIcon src={client.icon} label={client.name} />
+                <div className="mt-2 text-sm font-medium">{client.name}</div>
+                <p className="mt-1 text-xs leading-5 text-muted">{client.blurb}</p>
+              </button>
+            ))}
+          </div>
+          {mcpFocus === "cursor" && (
+            <pre className="mt-3 overflow-auto rounded bg-panel-2 p-2 font-mono text-[11px] text-muted">{CURSOR_SNIPPET}</pre>
+          )}
+          {mcpFocus === "claude-mcp" && (
+            <pre className="mt-3 overflow-auto rounded bg-panel-2 p-2 font-mono text-[11px] text-muted">{CLAUDE_SNIPPET}</pre>
+          )}
+          {mcpFocus === "codex-mcp" && (
+            <pre className="mt-3 overflow-auto rounded bg-panel-2 p-2 font-mono text-[11px] text-muted">{CODEX_SNIPPET}</pre>
+          )}
         </div>
 
         <div className="mt-5 border-t border-line pt-4">
@@ -194,6 +303,7 @@ export function ConnectPanel({ onClose }: { onClose: () => void }) {
         {status?.localCliNote && <p className="mt-3 text-xs text-muted">{status.localCliNote}</p>}
         {message && <p className="mt-2 text-xs text-accent">{message}</p>}
         <p className="mt-3 text-[11px] text-muted">
+          Icons are Simple Icons SVGs bundled in this app (CC0). Brand names belong to their owners.
           Paper trading only. MCP tools cannot open a wallet, sign, or send a real transaction.
         </p>
       </div>
