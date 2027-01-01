@@ -29,4 +29,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Chart and stats work without a key. Paper trading stays in the browser. No wallet, no real transactions.
 
+MCP endpoint: `/api/mcp` (streamable HTTP). Claude Code and Codex CLIs can power the agents only when this server runs locally, for example via `tradecursor web`. A remote deploy needs `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`.
+
 Not financial advice. Memecoins are extremely risky.

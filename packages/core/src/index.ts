@@ -10,3 +10,11 @@ export * from "./jupiter";
 export { llmConfig } from "./agents/llm";
 export { runAgents } from "./agents/orchestrator";
 export { selectAgents, AGENT_TITLES } from "./agents/router";
+export {
+  listProviders,
+  providerStatus,
+  resolveProvider,
+  setRuntimeKeys,
+  setRuntimeProvider,
+} from "./agents/providers";
+export type { ProviderId, ProviderInfo } from "./agents/providers";

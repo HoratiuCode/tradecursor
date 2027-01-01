@@ -1,14 +1,17 @@
 import { connection } from "next/server";
-import { llmConfig } from "@tradecursor/core/agents/llm";
+import { llmConfig, providerStatus } from "@tradecursor/core";
 
 export async function GET() {
   await connection();
-  const { configured, model, baseUrl } = llmConfig();
+  const { configured, model } = llmConfig();
+  const status = providerStatus();
   return Response.json({
     ok: true,
     llmConfigured: configured,
     model: configured ? model : null,
-    provider: configured ? baseUrl : null,
+    provider: status.active,
+    providers: status.providers,
     paperTradingOnly: true,
+    mcpEndpoint: "/api/mcp",
   });
 }

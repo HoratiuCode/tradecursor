@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { llmConfig } from "@tradecursor/core";
+import { llmConfig, providerStatus, setRuntimeProvider, type ProviderId } from "@tradecursor/core";
 import { loadEnvFiles } from "./env";
 import { loadSession, resolveMint } from "./session";
 import { formatSnapshot } from "./snapshot";
@@ -12,7 +12,10 @@ Usage:
   tradecursor                     Open the terminal IDE
   tradecursor <mint|ticker>       Open a token in the terminal IDE
   tradecursor web                 Open the browser IDE
+  tradecursor mcp                 Start the paper-only MCP server on stdio
+  tradecursor providers           Show detected AI providers
   tradecursor <mint> --snapshot   Print stats, chart, and safety facts
+  tradecursor --provider claude-cli
   tradecursor --help
 
 Mouse (primary):
@@ -35,6 +38,24 @@ async function main() {
     return;
   }
 
+  const providerFlag = args.findIndex((arg) => arg === "--provider");
+  if (providerFlag >= 0) {
+    const value = args[providerFlag + 1] as ProviderId | undefined;
+    if (!value) throw new Error("Pass a provider after --provider.");
+    setRuntimeProvider(value);
+  }
+
+  if (args[0] === "mcp") {
+    const { runMcpServer } = await import("./mcp");
+    await runMcpServer();
+    return;
+  }
+
+  if (args[0] === "providers") {
+    console.log(JSON.stringify(providerStatus(), null, 2));
+    return;
+  }
+
   if (args[0] === "web") {
     const portFlag = args.findIndex((arg) => arg === "--port");
     const port = portFlag >= 0 ? Number(args[portFlag + 1]) : 3000;
@@ -43,7 +64,7 @@ async function main() {
   }
 
   const snapshotMode = args.includes("--snapshot");
-  const query = args.find((arg) => !arg.startsWith("-"));
+  const query = args.find((arg, index) => !arg.startsWith("-") && args[index - 1] !== "--provider");
 
   if (snapshotMode) {
     if (!query) throw new Error("Pass a mint or ticker with --snapshot.");

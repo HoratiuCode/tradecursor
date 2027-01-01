@@ -35,10 +35,15 @@ export function AgentsPanel({ snapshot, timeframe, safety }: Props) {
   }, [items, busy]);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((response) => response.json())
-      .then((data: { llmConfigured?: boolean }) => setConfigured(Boolean(data.llmConfigured)))
-      .catch(() => setConfigured(false));
+    const refresh = () => {
+      fetch("/api/health")
+        .then((response) => response.json())
+        .then((data: { llmConfigured?: boolean }) => setConfigured(Boolean(data.llmConfigured)))
+        .catch(() => setConfigured(false));
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
   }, []);
 
   async function ask(text: string) {
@@ -96,9 +101,8 @@ export function AgentsPanel({ snapshot, timeframe, safety }: Props) {
         </div>
         {configured === false && (
           <p className="mt-2 text-xs leading-5 text-muted">
-            The chart still works. Set <span className="font-mono text-text">OPENAI_API_KEY</span> in{" "}
-            <span className="font-mono text-text">.env.local</span> to let the orchestrator call an
-            OpenAI-compatible model.
+            The chart still works. Open <span className="text-text">Connect</span> to pick an API
+            key, or run the local Claude Code / Codex CLI through <span className="font-mono text-text">tradecursor web</span>.
           </p>
         )}
       </div>

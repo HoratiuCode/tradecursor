@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AgentsPanel } from "@/components/AgentsPanel";
+import { ConnectPanel } from "@/components/ConnectPanel";
 import { PaperTradePanel } from "@/components/PaperTradePanel";
 import { TokenSearch } from "@/components/TokenSearch";
 import { TokenStats } from "@/components/TokenStats";
@@ -54,6 +55,7 @@ export function IdeApp() {
   const book = useMemo(() => loadPaperBook(paperRaw || null), [paperRaw]);
   const activeMint = snapshot?.mint;
   const activePool = snapshot?.pair.pairAddress;
+  const [connectOpen, setConnectOpen] = useState(false);
   const [heldPrices, setHeldPrices] = useState<Record<string, number>>({});
   const prices = useMemo(() => {
     if (snapshot?.pair.priceUsd == null) return heldPrices;
@@ -165,6 +167,13 @@ export function IdeApp() {
           </div>
         </div>
         <TokenSearch onSelect={(next) => void loadMint(next)} />
+        <button
+          type="button"
+          onClick={() => setConnectOpen(true)}
+          className="rounded border border-line px-2.5 py-1 text-xs text-muted hover:text-text"
+        >
+          Connect
+        </button>
         <div className="ml-auto hidden text-right text-xs text-muted md:block">
           {snapshot ? (
             <>
@@ -278,6 +287,8 @@ export function IdeApp() {
           safety={safety}
         />
       </div>
+
+      {connectOpen && <ConnectPanel onClose={() => setConnectOpen(false)} />}
 
       <footer className="border-t border-line bg-panel px-4 py-1.5 text-[11px] leading-5 text-muted">
         Not financial advice. Memecoins are extremely risky and can go to zero. tradecursor is a

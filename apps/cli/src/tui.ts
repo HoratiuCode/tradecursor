@@ -6,7 +6,10 @@ import {
   formatCompactUsd,
   formatPct,
   formatUsd,
-  llmConfig,
+  listProviders,
+  providerStatus,
+  setRuntimeProvider,
+  type ProviderId,
   markToMarket,
   runAgents,
   searchSolanaTokens,
@@ -101,6 +104,26 @@ export async function renderTui(props: Props) {
   let chartOffset = 0;
   const prices: Record<string, number> = {};
 
+  const connectBox = blessed.list({
+    parent: screen,
+    top: "center",
+    left: "center",
+    width: 64,
+    height: 14,
+    border: "line",
+    label: " connect · AI provider ",
+    hidden: true,
+    mouse: true,
+    keys: true,
+    style: {
+      bg: "black",
+      fg: "white",
+      border: { fg: "cyan" },
+      selected: { bg: "cyan", fg: "black" },
+      item: { fg: "white", bg: "black" },
+    },
+  });
+
   const header = blessed.box({
     parent: screen,
     top: 0,
@@ -108,7 +131,7 @@ export async function renderTui(props: Props) {
     height: 2,
     width: "100%",
     tags: true,
-    mouse: true,
+    mouse: false,
     style: { fg: "white", bg: "black" },
   });
 
@@ -286,9 +309,21 @@ export async function renderTui(props: Props) {
     }),
   );
 
-  const safetyBox = blessed.box({
+  const connectBtn = blessed.button({
     parent: agents,
     top: 2,
+    left: 1,
+    height: 1,
+    width: 12,
+    mouse: true,
+    clickable: true,
+    content: " Connect ",
+    style: { fg: "black", bg: "cyan", hover: { bg: "white" } },
+  });
+
+  const safetyBox = blessed.box({
+    parent: agents,
+    top: 3,
     left: 1,
     right: 1,
     height: 6,
@@ -300,7 +335,7 @@ export async function renderTui(props: Props) {
 
   const chatBox = blessed.box({
     parent: agents,
-    top: 8,
+    top: 9,
     left: 1,
     right: 1,
     bottom: 0,
@@ -456,8 +491,37 @@ export async function renderTui(props: Props) {
     chatBox.setScrollPerc(100);
   }
 
+  function providerLines() {
+    const status = providerStatus();
+    return [
+      `active: ${status.active ?? "none"}  requested: ${status.requested}`,
+      ...listProviders().map(
+        (provider) =>
+          `${provider.available ? "●" : "○"} ${provider.id}  ${provider.label}  ${provider.detail}`,
+      ),
+      "MCP: tradecursor mcp   web: /api/mcp",
+      "Paper only. No wallet, no real transactions.",
+    ];
+  }
+
+  function openConnect() {
+    try {
+      connectBox.setItems(providerLines());
+      connectBox.hidden = false;
+      connectBox.show();
+      if (typeof connectBox.setFront === "function") connectBox.setFront();
+      connectBox.focus();
+      status = "Connect panel open. Click a provider or press Escape.";
+      screen.render();
+    } catch (error) {
+      status = error instanceof Error ? error.message : "Could not open Connect panel";
+      paint();
+    }
+  }
+
   function renderChrome() {
-    const llm = llmConfig().configured ? "LLM ready" : "key needed";
+    const providers = providerStatus();
+    const llm = providers.configured ? providers.active ?? "LLM ready" : "key needed";
     header.setContent(
       `{cyan-fg}{bold}tradecursor{/}  ${
         session
@@ -604,7 +668,7 @@ export async function renderTui(props: Props) {
         ...chat,
         {
           role: "sys",
-          text: "Mouse: click tokens, timeframes, agents, buy/sell, drag splitters, wheel to scroll. Keys: / search, b buy, s sell, q quit.",
+          text: "Mouse: click tokens, timeframes, agents, Connect, buy/sell, drag splitters, wheel to scroll. Keys: / search, b buy, s sell, q quit.",
         },
       ];
       paint();
@@ -630,6 +694,16 @@ export async function renderTui(props: Props) {
       book = emptyBook();
       writePaperBook(book);
       status = "Paper book reset.";
+      paint();
+      return;
+    }
+    if (cmd === "connect") {
+      openConnect();
+      return;
+    }
+    if (cmd === "provider" && arg) {
+      setRuntimeProvider(arg as ProviderId);
+      status = `Provider requested: ${arg}`;
       paint();
       return;
     }
@@ -732,6 +806,25 @@ export async function renderTui(props: Props) {
     renderChart();
   });
 
+  connectBtn.on("press", openConnect);
+  connectBtn.on("click", openConnect);
+  connectBox.on("select", (_item: unknown, index: number) => {
+    const providers = listProviders();
+    const chosen = providers[index - 1];
+    if (chosen) {
+      setRuntimeProvider(chosen.id as ProviderId);
+      status = chosen.available
+        ? `Provider set to ${chosen.id}`
+        : `${chosen.label} is unavailable. ${chosen.detail}`;
+    }
+    connectBox.hide();
+    paint();
+  });
+  connectBox.key(["escape"], () => {
+    connectBox.hide();
+    screen.render();
+  });
+
   prompt.on("submit", (value: string) => {
     prompt.clearValue();
     prompt.focus();
@@ -763,6 +856,7 @@ export async function renderTui(props: Props) {
     paint();
   });
 
+  screen.append(connectBox);
   layout();
   paint();
   tokenList.focus();

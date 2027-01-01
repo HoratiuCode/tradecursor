@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@tradecursor/core"],
+  serverExternalPackages: ["@modelcontextprotocol/sdk"],
   turbopack: {
     rules: {
       "*.css": {

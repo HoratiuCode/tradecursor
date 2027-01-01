@@ -75,18 +75,80 @@ Open [http://localhost:3000](http://localhost:3000). Build and start with `cd ap
 
 **Not financial advice.** Memecoins and new tokens are extremely risky and can go to zero. Agent output is research commentary from public data, not a recommendation to buy or sell. tradecursor never connects a wallet and never signs a transaction.
 
-## LLM key
+## AI providers
 
-Chart and stats run with **no API keys**. Agents explain that a key is needed until you set one.
+Chart and stats run with **no API keys**. Agents stay offline until a provider is available.
+
+tradecursor auto-detects, in this order:
+
+1. `OPENAI_API_KEY` — OpenAI-compatible API
+2. `ANTHROPIC_API_KEY` — Anthropic Messages API
+3. Local **Claude Code** CLI (`claude`)
+4. Local **Codex** CLI (`codex`)
+
+```bash
+npx tradecursor providers
+npx tradecursor --provider claude-cli BONK
+npx tradecursor --provider codex-cli BONK
+```
+
+In the TUI, click **Connect** in the agents pane and pick a provider. In the web app, click **Connect**.
+
+![tradecursor TUI Connect panel](docs/tui-connect.png)
+
+![tradecursor web Connect panel](docs/web-connect.png)
+
+The browser cannot spawn `claude` or `codex`. Those CLIs work in the web UI only when the Next.js server is running on the same machine, for example `npx tradecursor web`. A remote deploy such as Vercel needs an API key.
 
 ```bash
 cp .env.example .env.local
 # OPENAI_API_KEY=...
-# OPENAI_BASE_URL=https://api.openai.com/v1
-# OPENAI_MODEL=gpt-4o-mini
+# ANTHROPIC_API_KEY=...
+# TRADECURSOR_PROVIDER=auto
 ```
 
 The CLI also reads `~/.tradecursor/.env`. Optional: `SOLANA_RPC_URL`, `BIRDEYE_API_KEY`.
+
+## MCP
+
+tradecursor exposes its core as a paper-only MCP server. Tools cover search, lookup, stats, candles, safety, agents, and paper positions. There are no wallet, swap, sign, or transfer tools.
+
+### Claude Code / Codex / Cursor (stdio)
+
+```bash
+npx tradecursor mcp
+```
+
+Claude Code (`~/.claude.json` or project MCP config):
+
+```json
+{
+  "mcpServers": {
+    "tradecursor": {
+      "command": "npx",
+      "args": ["tradecursor", "mcp"]
+    }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.tradecursor]
+command = "npx"
+args = ["tradecursor", "mcp"]
+```
+
+### Web (streamable HTTP)
+
+With the web app running, point an MCP client at:
+
+```
+http://127.0.0.1:3000/api/mcp
+```
+
+The web **Connect** panel shows this endpoint, the snippets above, and a probe for an external MCP server URL.
 
 ## Architecture
 
@@ -110,6 +172,8 @@ Without a key the orchestrator returns live facts and a clear “key needed” m
 | Command | Purpose |
 | --- | --- |
 | `npx tradecursor` | Terminal IDE |
+| `npx tradecursor mcp` | Paper-only MCP server on stdio |
+| `npx tradecursor providers` | Show detected AI providers |
 | `npx tradecursor BONK --snapshot` | One-shot terminal capture |
 | `npm run web:dev` | Browser IDE from the repo root |
 | `cd apps/web && npm run dev` | Browser IDE from the web package |

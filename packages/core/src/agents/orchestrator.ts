@@ -66,7 +66,7 @@ export async function runAgents(input: {
     return {
       configured: false,
       message:
-        "Add an OpenAI-compatible API key to enable the agents. Chart and stats still work without one. Copy .env.example to .env.local (web) or export OPENAI_API_KEY (terminal) and try again.",
+        "No AI provider is available. Set OPENAI_API_KEY or ANTHROPIC_API_KEY, or install and sign in to the Claude Code CLI (`claude`) or Codex CLI (`codex`). Chart and stats still work without a provider.",
       answer: factsBrief(facts),
     };
   }
