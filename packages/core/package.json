@@ -1,0 +1,16 @@
+{
+  "name": "@tradecursor/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./agents/*": "./src/agents/*.ts",
+    "./mcp/*": "./src/mcp/*.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  }
+}

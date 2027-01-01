@@ -1,0 +1,40 @@
+{
+  "name": "tradecursor",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "bin": {
+    "tradecursor": "./apps/cli/bin/tradecursor.mjs"
+  },
+  "scripts": {
+    "dev": "node ./apps/cli/bin/tradecursor.mjs",
+    "tui": "node ./apps/cli/bin/tradecursor.mjs",
+    "web": "node ./apps/cli/bin/tradecursor.mjs web",
+    "web:dev": "npm run dev -w @tradecursor/web",
+    "web:build": "npm run build -w @tradecursor/web",
+    "build": "npm run build -w @tradecursor/web",
+    "start": "npm run start -w @tradecursor/web",
+    "lint": "eslint apps/web apps/cli packages/core",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p apps/cli && tsc --noEmit -p apps/web",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

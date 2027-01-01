@@ -1,0 +1,14 @@
+{
+  "name": "@tradecursor/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tradecursor": "./bin/tradecursor.mjs"
+  },
+  "dependencies": {
+    "@blessed/neo-blessed": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tradecursor/core": "file:../../packages/core"
+  }
+}
