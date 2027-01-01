@@ -1,4 +1,4 @@
-import { searchSolanaTokens } from "@tradecursor/core/dexscreener";
+import { searchSolanaTokens } from "@tradecursor/core/search";
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";

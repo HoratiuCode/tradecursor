@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentsResponse, SafetyReport, Timeframe, TokenSnapshot } from "@tradecursor/core/types";
 
 const PROMPTS = [
@@ -28,6 +28,11 @@ export function AgentsPanel({ snapshot, timeframe, safety }: Props) {
   const [busy, setBusy] = useState(false);
   const [items, setItems] = useState<ChatItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const latestRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    latestRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [items, busy]);
 
   useEffect(() => {
     fetch("/api/health")
@@ -147,6 +152,7 @@ export function AgentsPanel({ snapshot, timeframe, safety }: Props) {
         {items.map((item, index) => (
           <div
             key={`${item.role}-${index}`}
+            ref={index === items.length - 1 ? latestRef : undefined}
             className={`rounded-md border px-3 py-2 text-sm leading-6 ${
               item.role === "user"
                 ? "border-accent/30 bg-accent/10"

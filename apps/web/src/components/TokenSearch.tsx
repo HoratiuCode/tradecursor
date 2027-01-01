@@ -34,36 +34,43 @@ export function TokenSearch({ onSelect }: Props) {
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) return;
+    let cancelled = false;
     const handle = window.setTimeout(async () => {
       setBusy(true);
       try {
         const response = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
         const data = (await response.json()) as { hits?: SearchHit[] };
+        if (cancelled) return;
         setHits(data.hits ?? []);
         setOpen(true);
       } catch {
-        setHits([]);
+        if (!cancelled) setHits([]);
       } finally {
-        setBusy(false);
+        if (!cancelled) setBusy(false);
       }
     }, 220);
-    return () => window.clearTimeout(handle);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, [query]);
 
   const visibleHits = query.trim().length < 2 ? [] : hits;
 
+  function choose(mint: string) {
+    onSelect(mint);
+    setQuery("");
+    setHits([]);
+    setOpen(false);
+  }
+
   function submit() {
     const q = query.trim();
     if (isSolanaAddress(q)) {
-      onSelect(q);
-      setOpen(false);
+      choose(q);
       return;
     }
-    if (visibleHits[0]) {
-      onSelect(visibleHits[0].mint);
-      setQuery(`${visibleHits[0].symbol}`);
-      setOpen(false);
-    }
+    if (visibleHits[0]) choose(visibleHits[0].mint);
   }
 
   return (
@@ -76,7 +83,10 @@ export function TokenSearch({ onSelect }: Props) {
           onFocus={() => visibleHits.length > 0 && setOpen(true)}
           onKeyDown={(event) => {
             if (event.key === "Enter") submit();
-            if (event.key === "Escape") setOpen(false);
+            if (event.key === "Escape") {
+              setOpen(false);
+              setHits([]);
+            }
           }}
           placeholder="Paste a Solana mint or search BONK, WIF…"
           className="w-full bg-transparent text-sm text-text outline-none placeholder:text-muted"
@@ -103,11 +113,7 @@ export function TokenSearch({ onSelect }: Props) {
               <li key={hit.mint}>
                 <button
                   type="button"
-                  onClick={() => {
-                    onSelect(hit.mint);
-                    setQuery(hit.symbol);
-                    setOpen(false);
-                  }}
+                  onClick={() => choose(hit.mint)}
                   className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-panel-2"
                 >
                   <span>
@@ -131,7 +137,12 @@ export function TokenSearch({ onSelect }: Props) {
           <button
             key={example.mint}
             type="button"
-            onClick={() => onSelect(example.mint)}
+            onClick={() => {
+              setQuery("");
+              setHits([]);
+              setOpen(false);
+              onSelect(example.mint);
+            }}
             className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted hover:border-accent/50 hover:text-text"
           >
             {example.label}

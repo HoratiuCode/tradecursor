@@ -52,6 +52,7 @@ export type SearchHit = {
   liquidityUsd: number | null;
   volume24h: number | null;
   imageUrl?: string;
+  verified?: boolean;
 };
 
 export type Candle = {

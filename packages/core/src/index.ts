@@ -3,6 +3,7 @@ export * from "./format";
 export * from "./solana";
 export * from "./paper";
 export * from "./dexscreener";
+export * from "./search";
 export * from "./ohlcv";
 export * from "./safety";
 export * from "./jupiter";

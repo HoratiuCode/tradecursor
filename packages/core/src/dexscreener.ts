@@ -117,49 +117,36 @@ function snapshotFromPairs(mint: string, pairs: TokenPair[]): TokenSnapshot | nu
   };
 }
 
-export async function searchSolanaTokens(query: string): Promise<SearchHit[]> {
+export async function searchDexScreener(query: string): Promise<SearchHit[]> {
   const q = query.trim();
   if (!q) return [];
-  return withCache(`search:${q.toLowerCase()}`, 20_000, async () => {
-    const data = await fetchJson<DexSearchResponse>(
-      `https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`,
-    );
-    const pairs = (data.pairs ?? [])
-      .map(normalizePair)
-      .filter((pair): pair is TokenPair => pair != null);
+  const data = await fetchJson<DexSearchResponse>(
+    `https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`,
+  );
+  const pairs = (data.pairs ?? [])
+    .map(normalizePair)
+    .filter((pair): pair is TokenPair => pair != null);
 
-    const byMint = new Map<string, TokenPair>();
-    for (const pair of pairs) {
-      const mint = pair.baseToken.address;
-      const current = byMint.get(mint);
-      if (!current || (pair.liquidityUsd ?? 0) > (current.liquidityUsd ?? 0)) {
-        byMint.set(mint, pair);
-      }
+  const byMint = new Map<string, TokenPair>();
+  for (const pair of pairs) {
+    const mint = pair.baseToken.address;
+    const current = byMint.get(mint);
+    if (!current || (pair.liquidityUsd ?? 0) > (current.liquidityUsd ?? 0)) {
+      byMint.set(mint, pair);
     }
+  }
 
-    const needle = q.toLowerCase();
-    return [...byMint.values()]
-      .sort((a, b) => {
-        const aExact = a.baseToken.symbol.toLowerCase() === needle ? 1 : 0;
-        const bExact = b.baseToken.symbol.toLowerCase() === needle ? 1 : 0;
-        if (aExact !== bExact) return bExact - aExact;
-        const volumeDelta = (b.volume.h24 ?? 0) - (a.volume.h24 ?? 0);
-        if (volumeDelta !== 0) return volumeDelta;
-        return (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0);
-      })
-      .slice(0, 8)
-      .map((pair) => ({
-        mint: pair.baseToken.address,
-        name: pair.baseToken.name,
-        symbol: pair.baseToken.symbol,
-        pairAddress: pair.pairAddress,
-        dexId: pair.dexId,
-        priceUsd: pair.priceUsd,
-        liquidityUsd: pair.liquidityUsd,
-        volume24h: pair.volume.h24 ?? null,
-        imageUrl: pair.imageUrl,
-      }));
-  });
+  return [...byMint.values()].map((pair) => ({
+    mint: pair.baseToken.address,
+    name: pair.baseToken.name,
+    symbol: pair.baseToken.symbol,
+    pairAddress: pair.pairAddress,
+    dexId: pair.dexId,
+    priceUsd: pair.priceUsd,
+    liquidityUsd: pair.liquidityUsd,
+    volume24h: pair.volume.h24 ?? null,
+    imageUrl: pair.imageUrl,
+  }));
 }
 
 export async function loadTokenSnapshot(mint: string): Promise<TokenSnapshot | null> {
