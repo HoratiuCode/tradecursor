@@ -12,6 +12,8 @@ import {
   type ProviderId,
   markToMarket,
   runAgents,
+  type LeaderboardWindow,
+  type RadarTrade,
   searchSolanaTokens,
   sellPaper,
   shortenAddress,
@@ -23,6 +25,7 @@ import {
 import { renderCandleChart, renderPriceScale } from "./chart";
 import { readPaperBook, writePaperBook } from "./paper-store";
 import { loadSession, resolveMint, type Session } from "./session";
+import { localSocial, localTraderId } from "./social-local";
 import { launchWeb } from "./web";
 
 const TIMEFRAMES: Timeframe[] = ["5m", "15m", "1h", "4h", "1d"];
@@ -103,6 +106,49 @@ export async function renderTui(props: Props) {
   let agentWidth = 38;
   let chartOffset = 0;
   const prices: Record<string, number> = {};
+
+  const social = localSocial();
+  const traderId = localTraderId();
+  let boardWindow: LeaderboardWindow = "all";
+  let radarTrades: RadarTrade[] = [];
+
+  const boardBox = blessed.list({
+    parent: screen,
+    top: "center",
+    left: "center",
+    width: 72,
+    height: 16,
+    border: "line",
+    label: " paper leaderboard · demo rows are examples ",
+    hidden: true,
+    mouse: true,
+    keys: true,
+    style: {
+      bg: "black",
+      fg: "white",
+      border: { fg: "cyan" },
+      selected: { bg: "cyan", fg: "black" },
+    },
+  });
+
+  const radarBox = blessed.list({
+    parent: screen,
+    top: "center",
+    left: "center",
+    width: 78,
+    height: 18,
+    border: "line",
+    label: " radar · paper only · not a signal · click to copy ",
+    hidden: true,
+    mouse: true,
+    keys: true,
+    style: {
+      bg: "black",
+      fg: "white",
+      border: { fg: "magenta" },
+      selected: { bg: "magenta", fg: "black" },
+    },
+  });
 
   const connectBox = blessed.list({
     parent: screen,
@@ -280,6 +326,30 @@ export async function renderTui(props: Props) {
     clickable: true,
     content: " Reset ",
     style: { fg: "white", bg: "blue", hover: { bg: "white", fg: "black" } },
+  });
+
+  const boardBtn = blessed.button({
+    parent: paperBar,
+    top: 1,
+    left: 37,
+    height: 1,
+    width: 9,
+    mouse: true,
+    clickable: true,
+    content: " Board ",
+    style: { fg: "black", bg: "cyan", hover: { bg: "white" } },
+  });
+
+  const radarBtn = blessed.button({
+    parent: paperBar,
+    top: 1,
+    left: 47,
+    height: 1,
+    width: 9,
+    mouse: true,
+    clickable: true,
+    content: " Radar ",
+    style: { fg: "black", bg: "magenta", hover: { bg: "white" } },
   });
 
   const agents = blessed.box({
@@ -619,31 +689,43 @@ export async function renderTui(props: Props) {
     }
   }
 
-  function paperBuy() {
+  async function paperBuy() {
     if (!session?.snapshot.pair.priceUsd) {
       status = "Load a token with a price first.";
       paint();
       return;
     }
     try {
-      book = buyPaper(book, {
-        mint: session.snapshot.mint,
-        symbol: session.snapshot.symbol,
-        usd: 250,
-        price: session.snapshot.pair.priceUsd,
-      });
-      writePaperBook(book);
-      if (session.snapshot.pair.priceUsd != null) {
-        prices[session.snapshot.mint] = session.snapshot.pair.priceUsd;
+      const profile = await social.ensureProfile(traderId);
+      if (profile.optedIn) {
+        const result = await social.executeTrade(traderId, {
+          mint: session.snapshot.mint,
+          side: "buy",
+          usd: 250,
+        });
+        book = result.book;
+        prices[session.snapshot.mint] = result.fill.price;
+        status = `Verified paper buy $250 of ${session.snapshot.symbol} @ ${result.fill.price}`;
+      } else {
+        book = buyPaper(book, {
+          mint: session.snapshot.mint,
+          symbol: session.snapshot.symbol,
+          usd: 250,
+          price: session.snapshot.pair.priceUsd,
+        });
+        if (session.snapshot.pair.priceUsd != null) {
+          prices[session.snapshot.mint] = session.snapshot.pair.priceUsd;
+        }
+        status = `Paper bought $250 of ${session.snapshot.symbol}`;
       }
-      status = `Paper bought $250 of ${session.snapshot.symbol}`;
+      writePaperBook(book);
     } catch (error) {
       status = error instanceof Error ? error.message : "Paper buy failed";
     }
     paint();
   }
 
-  function paperSell() {
+  async function paperSell() {
     if (!session?.snapshot.pair.priceUsd) {
       status = "Load a token with a price first.";
       paint();
@@ -656,15 +738,74 @@ export async function renderTui(props: Props) {
       return;
     }
     try {
-      book = sellPaper(book, {
-        mint: session.snapshot.mint,
-        qty: position.qty,
-        price: session.snapshot.pair.priceUsd,
-      });
+      const profile = await social.ensureProfile(traderId);
+      if (profile.optedIn) {
+        const result = await social.executeTrade(traderId, {
+          mint: session.snapshot.mint,
+          side: "sell",
+        });
+        book = result.book;
+        status = `Verified paper sell ${session.snapshot.symbol} @ ${result.fill.price}`;
+      } else {
+        book = sellPaper(book, {
+          mint: session.snapshot.mint,
+          qty: position.qty,
+          price: session.snapshot.pair.priceUsd,
+        });
+        status = `Paper sold ${session.snapshot.symbol}`;
+      }
       writePaperBook(book);
-      status = `Paper sold ${session.snapshot.symbol}`;
     } catch (error) {
       status = error instanceof Error ? error.message : "Paper sell failed";
+    }
+    paint();
+  }
+
+  async function openBoard() {
+    try {
+      const board = await social.leaderboard(boardWindow, "pnl");
+      boardBox.setItems([
+        `window ${boardWindow} · click a row to cycle 24h / 7d / all-time · Esc closes`,
+        ...board.rows.map(
+          (row) =>
+            `${String(row.rank).padStart(2, " ")} ${row.displayName}${row.isDemo ? " [Demo]" : ""}  ${row.pnlPct.toFixed(2)}%  win ${row.winRate == null ? "—" : `${row.winRate.toFixed(0)}%`}  n ${row.trades}`,
+        ),
+        "Paper only. Demo traders are examples, not real users.",
+      ]);
+      boardBox.hidden = false;
+      boardBox.show();
+      boardBox.setFront();
+      boardBox.focus();
+      status = "Leaderboard open. Not financial advice.";
+    } catch (error) {
+      status = error instanceof Error ? error.message : "Could not open leaderboard";
+    }
+    paint();
+  }
+
+  async function openRadar() {
+    try {
+      const radar = await social.radar();
+      radarTrades = radar.trades;
+      const bought = radar.topBought
+        .slice(0, 3)
+        .map((token) => `${token.symbol} $${token.buyUsd.toFixed(0)}`)
+        .join(" · ");
+      radarBox.setItems([
+        `most bought 1h: ${bought || "none"} · click a trade to copy to paper`,
+        ...radar.trades.map(
+          (trade) =>
+            `${trade.displayName}${trade.isDemo ? " [Demo]" : ""}  ${trade.side} ${trade.symbol}  $${trade.usd.toFixed(0)}`,
+        ),
+        "Paper only. Radar is not a financial signal.",
+      ]);
+      radarBox.hidden = false;
+      radarBox.show();
+      radarBox.setFront();
+      radarBox.focus();
+      status = "Radar open. Copy uses the current market price.";
+    } catch (error) {
+      status = error instanceof Error ? error.message : "Could not open radar";
     }
     paint();
   }
@@ -683,7 +824,7 @@ export async function renderTui(props: Props) {
         ...chat,
         {
           role: "sys",
-          text: "Mouse: click tokens, timeframes, agents, Connect, buy/sell, drag splitters, wheel to scroll. Keys: / search, b buy, s sell, q quit.",
+          text: "Mouse: click tokens, timeframes, agents, Connect, Board, Radar, buy/sell, drag splitters, wheel to scroll. Keys: / search, b buy, s sell, q quit. Command: name YourName to opt in.",
         },
       ];
       paint();
@@ -714,6 +855,25 @@ export async function renderTui(props: Props) {
     }
     if (cmd === "connect") {
       openConnect();
+      return;
+    }
+    if (cmd === "board") {
+      await openBoard();
+      return;
+    }
+    if (cmd === "radar") {
+      await openRadar();
+      return;
+    }
+    if (cmd === "name" && arg) {
+      try {
+        await social.ensureProfile(traderId);
+        await social.updateProfile(traderId, { displayName: rest.join(" "), optedIn: true });
+        status = `Opted in as ${rest.join(" ")}. Leaderboard fills use server market prices.`;
+      } catch (error) {
+        status = error instanceof Error ? error.message : "Could not opt in";
+      }
+      paint();
       return;
     }
     if (cmd === "provider" && arg) {
@@ -774,8 +934,46 @@ export async function renderTui(props: Props) {
     });
   });
 
-  buyBtn.on("press", paperBuy);
-  sellBtn.on("press", paperSell);
+  buyBtn.on("press", () => void paperBuy());
+  sellBtn.on("press", () => void paperSell());
+  boardBtn.on("press", () => void openBoard());
+  radarBtn.on("press", () => void openRadar());
+  boardBox.on("select", () => {
+    boardWindow = boardWindow === "all" ? "24h" : boardWindow === "24h" ? "7d" : "all";
+    void openBoard();
+  });
+  boardBox.key(["escape"], () => {
+    boardBox.hide();
+    screen.render();
+  });
+  radarBox.on("select", (_item: unknown, index: number) => {
+    const trade = radarTrades[index - 1];
+    radarBox.hide();
+    if (!trade) {
+      paint();
+      return;
+    }
+    void social
+      .ensureProfile(traderId)
+      .then((profile) => {
+        if (!profile.optedIn) throw new Error("Type name YourName to opt in before copying.");
+        return social.copyTrade(traderId, trade.id);
+      })
+      .then((result) => {
+        book = result.book;
+        writePaperBook(book);
+        status = `Copied ${trade.symbol} to paper @ ${result.fill.price}`;
+        paint();
+      })
+      .catch((error: unknown) => {
+        status = error instanceof Error ? error.message : "Copy failed";
+        paint();
+      });
+  });
+  radarBox.key(["escape"], () => {
+    radarBox.hide();
+    screen.render();
+  });
   resetBtn.on("press", () => {
     book = emptyBook();
     writePaperBook(book);
@@ -852,11 +1050,11 @@ export async function renderTui(props: Props) {
   });
   screen.key(["b"], () => {
     if (screen.focused === prompt) return;
-    paperBuy();
+    void paperBuy();
   });
   screen.key(["s"], () => {
     if (screen.focused === prompt) return;
-    paperSell();
+    void paperSell();
   });
   screen.key(["/"], () => {
     prompt.focus();
@@ -872,6 +1070,8 @@ export async function renderTui(props: Props) {
   });
 
   screen.append(connectBox);
+  screen.append(boardBox);
+  screen.append(radarBox);
   layout();
   paint();
   tokenList.focus();

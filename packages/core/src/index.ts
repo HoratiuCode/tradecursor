@@ -18,3 +18,9 @@ export {
   setRuntimeProvider,
 } from "./agents/providers";
 export type { ProviderId, ProviderInfo } from "./agents/providers";
+export * from "./social/types";
+export * from "./social/stats";
+export * from "./social/demo";
+export * from "./social/store";
+export * from "./social/service";
+export { supabaseSocialStore } from "./social/supabase-store";
