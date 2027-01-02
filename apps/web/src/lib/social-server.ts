@@ -15,6 +15,13 @@ export function socialService() {
   return createSocialService(socialStore);
 }
 
+export async function viewerTraderId() {
+  const jar = await cookies();
+  const existing = jar.get(SESSION_COOKIE)?.value ?? "";
+  if (!existing) return null;
+  return socialService().traderIdForSession(existing);
+}
+
 export async function traderIdFromSession() {
   const jar = await cookies();
   const service = socialService();

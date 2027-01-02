@@ -12,6 +12,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@tradecursor/core/social/avatars": path.resolve(
+        import.meta.dirname,
+        "./packages/core/src/social/avatars.ts",
+      ),
       "@tradecursor/core": path.resolve(import.meta.dirname, "./packages/core/src/index.ts"),
     },
   },
