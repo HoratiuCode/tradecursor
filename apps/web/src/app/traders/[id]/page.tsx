@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { socialService } from "@/lib/social-server";
+import { TraderAvatar } from "@/components/TraderAvatar";
 
 export const instant = false;
 
@@ -37,12 +38,20 @@ export default async function TraderProfilePage({ params }: { params: Promise<{ 
         Back to IDE
       </Link>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="flex items-center gap-3">
+          <TraderAvatar
+            traderId={view.profile.id}
+            name={view.profile.displayName}
+            updatedAt={view.profile.avatarUpdatedAt}
+            size={56}
+          />
+          <div>
           <div className="text-[10px] uppercase tracking-[0.16em] text-muted">Public paper profile</div>
           <h1 className="text-2xl font-semibold">{view.profile.displayName}</h1>
           {view.profile.isDemo && (
             <p className="mt-1 text-sm text-warn">Demo trader. Example account, not a real user.</p>
           )}
+          </div>
         </div>
         <a
           href={`/api/social/card?id=${encodeURIComponent(id)}`}

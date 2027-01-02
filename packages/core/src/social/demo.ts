@@ -1,3 +1,4 @@
+import { defaultAvatarId } from "./avatars";
 import { replayFills } from "./stats";
 import type { SocialDatabase, SocialFill, SocialProfile } from "./types";
 
@@ -92,6 +93,9 @@ export function demoProfiles(now = Date.now()): SocialProfile[] {
     optedIn: true,
     isDemo: true,
     createdAt: now - 20 * 86400000,
+    avatarId: defaultAvatarId(trader.id),
+    avatarKind: "preset" as const,
+    avatarUpdatedAt: now - 20 * 86400000,
   }));
 }
 
@@ -123,6 +127,9 @@ export function withDemoTraders(db: SocialDatabase, now = Date.now()): SocialDat
       optedIn: true,
       isDemo: true,
       createdAt: now - 20 * 86400000,
+      avatarId: defaultAvatarId(trader.id),
+      avatarKind: "preset",
+      avatarUpdatedAt: now - 20 * 86400000,
     });
     fills.push(...normalized);
     books[trader.id] = replayFills(normalized);

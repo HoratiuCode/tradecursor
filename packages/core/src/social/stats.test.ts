@@ -8,6 +8,9 @@ const profile: SocialProfile = {
   optedIn: true,
   isDemo: false,
   createdAt: 0,
+  avatarId: "avatar-01",
+  avatarKind: "preset",
+  avatarUpdatedAt: 0,
 };
 
 function fill(partial: Partial<SocialFill> & Pick<SocialFill, "side" | "price" | "usd" | "ts">): SocialFill {
@@ -80,8 +83,8 @@ describe("rankTraders", () => {
   it("ranks by pnl percent", () => {
     const ranked = rankTraders(
       [
-        { traderId: "a", displayName: "A", isDemo: true, pnlPct: 1, winRate: 10, trades: 9, closedTrades: 1, equity: 1, bestTrade: null },
-        { traderId: "b", displayName: "B", isDemo: false, pnlPct: 4, winRate: 10, trades: 1, closedTrades: 1, equity: 1, bestTrade: null },
+        { traderId: "a", displayName: "A", isDemo: true, avatarId: "avatar-01", avatarKind: "preset", avatarUpdatedAt: 0, pnlPct: 1, winRate: 10, trades: 9, closedTrades: 1, equity: 1, bestTrade: null },
+        { traderId: "b", displayName: "B", isDemo: false, avatarId: "avatar-02", avatarKind: "preset", avatarUpdatedAt: 0, pnlPct: 4, winRate: 10, trades: 1, closedTrades: 1, equity: 1, bestTrade: null },
       ],
       "pnl",
     );

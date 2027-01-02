@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { defaultAvatarId } from "./avatars";
 import { withDemoTraders } from "./demo";
 import type { SocialDatabase, SocialStore } from "./types";
 
@@ -11,12 +12,26 @@ export function emptySocialDatabase(): SocialDatabase {
 }
 
 function normalize(db: Partial<SocialDatabase> | null | undefined): SocialDatabase {
-  return withDemoTraders({
+  const normalized = withDemoTraders({
     profiles: Array.isArray(db?.profiles) ? db.profiles : [],
     fills: Array.isArray(db?.fills) ? db.fills : [],
     books: db?.books && typeof db.books === "object" ? db.books : {},
     sessions: db?.sessions && typeof db.sessions === "object" ? db.sessions : {},
   });
+  return {
+    ...normalized,
+    profiles: normalized.profiles.map((profile) => ({
+      ...profile,
+      avatarId: profile.avatarId || defaultAvatarId(profile.id),
+      avatarKind: profile.avatarKind === "upload" ? "upload" : "preset",
+      avatarUpdatedAt: profile.avatarUpdatedAt || profile.createdAt,
+    })),
+  };
+}
+
+function safeTraderFile(traderId: string) {
+  if (!/^[A-Za-z0-9._-]+$/.test(traderId)) throw new Error("Invalid trader id.");
+  return traderId;
 }
 
 function enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -36,7 +51,7 @@ function lockedStore(
   key: string,
   readDb: () => Promise<SocialDatabase>,
   writeDb: (db: SocialDatabase) => Promise<void>,
-): SocialStore {
+): Omit<SocialStore, "readAvatar" | "writeAvatar"> {
   return {
     read: readDb,
     write: writeDb,
@@ -54,13 +69,23 @@ function lockedStore(
 export function memorySocialStore(initial: SocialDatabase = emptySocialDatabase()): SocialStore {
   let db = normalize(initial);
   const key = `memory-${Math.random().toString(16).slice(2)}`;
-  return lockedStore(
+  const avatars = new Map<string, { mime: string; bytes: Uint8Array }>();
+  const store = lockedStore(
     key,
     async () => structuredClone(db),
     async (next) => {
       db = structuredClone(next);
     },
   );
+  return {
+    ...store,
+    async readAvatar(traderId) {
+      return avatars.get(traderId) ?? null;
+    },
+    async writeAvatar(traderId, avatar) {
+      avatars.set(traderId, { mime: avatar.mime, bytes: avatar.bytes });
+    },
+  };
 }
 
 export function socialStorePath() {
@@ -86,8 +111,24 @@ export function fileSocialStore(filePath = socialStorePath()): SocialStore {
     }
   }
 
-  return lockedStore(filePath, readDb, async (db) => {
+  const store = lockedStore(filePath, readDb, async (db) => {
     mkdirSync(path.dirname(filePath), { recursive: true });
     writeFileSync(filePath, JSON.stringify(db, null, 2));
   });
+  const avatarDir = path.join(path.dirname(filePath), "avatars");
+  return {
+    ...store,
+    async readAvatar(traderId) {
+      const file = path.join(avatarDir, `${safeTraderFile(traderId)}.webp`);
+      try {
+        return { mime: "image/webp", bytes: new Uint8Array(readFileSync(file)) };
+      } catch {
+        return null;
+      }
+    },
+    async writeAvatar(traderId, avatar) {
+      mkdirSync(avatarDir, { recursive: true });
+      writeFileSync(path.join(avatarDir, `${safeTraderFile(traderId)}.webp`), avatar.bytes);
+    },
+  };
 }

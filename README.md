@@ -159,6 +159,7 @@ The web IDE has a **Social** panel. The TUI has **Board** and **Radar** buttons,
 - Radar shows recent paper opens and closes from the top 20, plus tokens those traders bought in the last hour. This is not a financial signal.
 - **Copy to paper** repeats a radar trade in your own paper book at the current market price.
 - Public profiles live at `/traders/<id>` and include a downloadable share card for X.
+- Every trader gets a generated avatar and can pick another preset or upload an image. Avatars show on the leaderboard, radar, profile, and share card.
 - You stay private until you choose a display name and opt in.
 
 PnL uses prices recorded by the server at trade time. The browser does not get to submit the fill price. Until a hosted backend exists, this runs on the local demo adapter in `SocialStore`. Demo rows are example traders so the board is not empty. See [`docs/social-backend.md`](docs/social-backend.md) for the Supabase stub, SQL schema, and verification rules.

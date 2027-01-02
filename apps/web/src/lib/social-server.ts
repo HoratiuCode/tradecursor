@@ -9,10 +9,10 @@ import {
 const SESSION_COOKIE = "tc_session";
 const LEGACY_COOKIE = "tc_trader";
 
-const store = fileSocialStore();
+export const socialStore = fileSocialStore();
 
 export function socialService() {
-  return createSocialService(store);
+  return createSocialService(socialStore);
 }
 
 export async function traderIdFromSession() {

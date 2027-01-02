@@ -18,6 +18,25 @@ tradecursor ships a local demo adapter today. A hosted backend can replace it la
 - The server calls a price oracle (DexScreener today), stores that price, source, and fetch time, then computes PnL from those stored fills.
 - Web identity is an httpOnly `tc_session` cookie with a random token. The server stores only the token hash and maps it to the public trader id. A public profile id is not accepted as authorization.
 - Paper-trade mutations are serialized across the full read, market-price check, update, and write so overlapping fills are not dropped.
+- Each trader gets a deterministic preset avatar. The session owner can pick another preset or upload a JPEG, PNG, or WebP. Uploads are resized to 256×256, re-encoded as WebP, and stored by `SocialStore.writeAvatar`.
+
+## Avatar storage
+
+The local adapter writes uploaded avatars to `~/.tradecursor/avatars/<traderId>.webp`.
+
+A future Supabase adapter should:
+
+1. Resize and strip metadata on the server, same as the local path.
+2. Upload the WebP object to a private or public Storage bucket at `avatars/<traderId>.webp`.
+3. Save `avatar_kind`, `avatar_id`, and `avatar_updated_at` on `traders`.
+4. Serve the object through the app, or a signed URL, without hotlinking third-party image hosts.
+
+```sql
+alter table traders
+  add column avatar_id text not null default 'avatar-01',
+  add column avatar_kind text not null default 'preset' check (avatar_kind in ('preset', 'upload')),
+  add column avatar_updated_at timestamptz not null default now();
+```
 
 The local adapter persists to `~/.tradecursor/social.json`, or `TRADECURSOR_SOCIAL_PATH` when set. It is a single-machine demo store, not a multi-user public backend.
 

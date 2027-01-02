@@ -1,6 +1,7 @@
 import { loadTokenSnapshot } from "../dexscreener";
 import { emptyBook } from "../paper";
 import { isSolanaAddress } from "../solana";
+import { defaultAvatarId, isPresetAvatarId, renderPresetAvatar } from "./avatars";
 import { hashSessionToken, isOpaqueSessionToken } from "./session";
 import { rankTraders, replayFills, scoreTrader } from "./stats";
 import type {
@@ -74,6 +75,9 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
       optedIn: false,
       isDemo: false,
       createdAt: Date.now(),
+      avatarId: defaultAvatarId(id),
+      avatarKind: "preset",
+      avatarUpdatedAt: Date.now(),
     };
     db.profiles.push(profile);
     db.books[id] = emptyBook();
@@ -167,6 +171,42 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
       });
     },
 
+    async setPresetAvatar(traderId: string, avatarId: string) {
+      if (!isPresetAvatarId(avatarId)) throw new Error("Unknown avatar.");
+      return store.mutate(async (db) => {
+        const profile = db.profiles.find((item) => item.id === traderId);
+        if (!profile || profile.isDemo) throw new Error("Profile not found.");
+        profile.avatarId = avatarId;
+        profile.avatarKind = "preset";
+        profile.avatarUpdatedAt = Date.now();
+        return { db, result: profile };
+      });
+    },
+
+    async markUploadedAvatar(traderId: string) {
+      return store.mutate(async (db) => {
+        const profile = db.profiles.find((item) => item.id === traderId);
+        if (!profile || profile.isDemo) throw new Error("Profile not found.");
+        profile.avatarKind = "upload";
+        profile.avatarUpdatedAt = Date.now();
+        return { db, result: profile };
+      });
+    },
+
+    async avatarFor(traderId: string) {
+      const db = await load();
+      const profile = db.profiles.find((item) => item.id === traderId);
+      if (!profile) return null;
+      if (profile.avatarKind === "upload") {
+        const uploaded = await store.readAvatar(traderId);
+        if (uploaded) return uploaded;
+      }
+      return {
+        mime: "image/svg+xml",
+        bytes: new TextEncoder().encode(renderPresetAvatar(profile.avatarId || defaultAvatarId(traderId))),
+      };
+    },
+
     async updateProfile(id: string, input: { displayName: string; optedIn: boolean }) {
       const displayName = input.displayName.trim();
       if (input.optedIn && !NAME_PATTERN.test(displayName)) {
@@ -249,6 +289,7 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
             traderId: fill.traderId,
             displayName: profile?.displayName ?? "Unknown",
             isDemo: Boolean(profile?.isDemo),
+            avatarUpdatedAt: profile?.avatarUpdatedAt ?? 0,
             mint: fill.mint,
             symbol: fill.symbol,
             side: fill.side,
