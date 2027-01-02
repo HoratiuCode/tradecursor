@@ -193,6 +193,11 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
       });
     },
 
+    async getProfile(id: string) {
+      const db = await load();
+      return db.profiles.find((item) => item.id === id) ?? null;
+    },
+
     async avatarFor(traderId: string) {
       const db = await load();
       const profile = db.profiles.find((item) => item.id === traderId);
