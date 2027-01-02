@@ -70,6 +70,7 @@ Open [http://localhost:3000](http://localhost:3000). Build and start with `cd ap
 - Agents: Safety (mint/freeze authority, holders, liquidity), Market (tape), Strategy (paper plans only)
 - Orchestrator routes the question and combines answers
 - Paper trading only. **No wallet, no transactions, no private keys.**
+- Optional paper social layer: leaderboard, top-trader radar, copy-to-paper, and public profiles. Demo traders are labeled examples, not real users.
 
 ## Risk disclaimer
 
@@ -150,11 +151,27 @@ http://127.0.0.1:3000/api/mcp
 
 The web **Connect** panel shows this endpoint, the snippets above, and a probe for an external MCP server URL.
 
+## Paper social
+
+The web IDE has a **Social** panel. The TUI has **Board** and **Radar** buttons, plus `name YourName` to opt in.
+
+- Leaderboard ranks opted-in paper traders by PnL %, win rate, or trade count, with 24h, 7d, and all-time windows.
+- Radar shows recent paper opens and closes from the top 20, plus tokens those traders bought in the last hour. This is not a financial signal.
+- **Copy to paper** repeats a radar trade in your own paper book at the current market price.
+- Public profiles live at `/traders/<id>` and include a downloadable share card for X.
+- You stay private until you choose a display name and opt in.
+
+PnL uses prices recorded by the server at trade time. The browser does not get to submit the fill price. Until a hosted backend exists, this runs on the local demo adapter in `SocialStore`. Demo rows are example traders so the board is not empty. See [`docs/social-backend.md`](docs/social-backend.md) for the Supabase stub, SQL schema, and verification rules.
+
+![tradecursor web paper leaderboard](docs/web-leaderboard.png)
+
+![tradecursor web top-trader radar](docs/web-radar.png)
+
 ## Architecture
 
 ```
 packages/core     DexScreener, Jupiter/Gecko/Paprika candles, Solana RPC,
-                  safety facts, paper math, agent orchestrator
+                  safety facts, paper math, social store, agent orchestrator
 apps/cli          neo-blessed TUI + `tradecursor web` launcher
 apps/web          Next.js IDE, deployable on its own
 ```

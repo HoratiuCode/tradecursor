@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatUsd } from "@tradecursor/core/format";
 import { buyPaper, emptyBook, markToMarket, sellPaper } from "@tradecursor/core/paper";
 import type { PaperBook, TokenSnapshot } from "@tradecursor/core/types";
@@ -10,19 +10,51 @@ type Props = {
   book: PaperBook;
   prices: Record<string, number>;
   onChange: (book: PaperBook) => void;
+  verified?: boolean;
+  onVerified?: (book: PaperBook) => void;
 };
 
-export function PaperTradePanel({ snapshot, book, prices, onChange }: Props) {
+export function PaperTradePanel({ snapshot, book, prices, onChange, verified, onVerified }: Props) {
   const [usd, setUsd] = useState("250");
   const [error, setError] = useState<string | null>(null);
+  const [optedIn, setOptedIn] = useState(Boolean(verified));
+
+  useEffect(() => {
+    fetch("/api/social/me")
+      .then((response) => response.json())
+      .then((data: { profile?: { optedIn?: boolean } }) => setOptedIn(Boolean(data.profile?.optedIn)))
+      .catch(() => setOptedIn(false));
+  }, [verified]);
   const price = snapshot?.pair.priceUsd ?? null;
   const position = snapshot
     ? book.positions.find((item) => item.mint === snapshot.mint)
     : undefined;
   const marks = useMemo(() => markToMarket(book, prices), [book, prices]);
 
+  async function verifiedTrade(side: "buy" | "sell") {
+    if (!snapshot) return;
+    const response = await fetch("/api/social/trade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mint: snapshot.mint,
+        side,
+        usd: side === "buy" ? Number(usd) : undefined,
+      }),
+    });
+    const data = (await response.json()) as { book?: PaperBook; error?: string };
+    if (!response.ok || !data.book) throw new Error(data.error || "Verified paper trade failed");
+    onVerified?.(data.book);
+  }
+
   function buy() {
     if (!snapshot || price == null) return;
+    if (optedIn) {
+      void verifiedTrade("buy")
+        .then(() => setError(null))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Paper buy failed"));
+      return;
+    }
     try {
       onChange(
         buyPaper(book, {
@@ -40,6 +72,12 @@ export function PaperTradePanel({ snapshot, book, prices, onChange }: Props) {
 
   function sellAll() {
     if (!snapshot || !position || price == null) return;
+    if (optedIn) {
+      void verifiedTrade("sell")
+        .then(() => setError(null))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Paper sell failed"));
+      return;
+    }
     try {
       onChange(sellPaper(book, { mint: snapshot.mint, qty: position.qty, price }));
       setError(null);
@@ -101,7 +139,9 @@ export function PaperTradePanel({ snapshot, book, prices, onChange }: Props) {
       )}
       {error && <div className="mt-1 text-xs text-down">{error}</div>}
       <div className="mt-1 text-[11px] text-muted">
-        Simulated fills only. Stored in this browser. No wallet, no chain transaction.
+        {optedIn
+          ? "Opted in: fills use the server market price and can appear on the paper leaderboard."
+          : "Simulated fills only. Stored in this browser. No wallet, no chain transaction."}
       </div>
     </div>
   );

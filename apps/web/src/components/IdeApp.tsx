@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { AgentsPanel } from "@/components/AgentsPanel";
 import { ConnectPanel } from "@/components/ConnectPanel";
 import { PaperTradePanel } from "@/components/PaperTradePanel";
+import { SocialPanel } from "@/components/SocialPanel";
 import { TokenSearch } from "@/components/TokenSearch";
 import { TokenStats } from "@/components/TokenStats";
 import { formatUsd, shortenAddress } from "@tradecursor/core/format";
@@ -56,6 +57,8 @@ export function IdeApp() {
   const activeMint = snapshot?.mint;
   const activePool = snapshot?.pair.pairAddress;
   const [connectOpen, setConnectOpen] = useState(false);
+  const [socialOpen, setSocialOpen] = useState(false);
+  const [verifiedBook, setVerifiedBook] = useState(false);
   const [heldPrices, setHeldPrices] = useState<Record<string, number>>({});
   const prices = useMemo(() => {
     if (snapshot?.pair.priceUsd == null) return heldPrices;
@@ -174,6 +177,13 @@ export function IdeApp() {
         >
           Connect
         </button>
+        <button
+          type="button"
+          onClick={() => setSocialOpen(true)}
+          className="rounded border border-line px-2.5 py-1 text-xs text-muted hover:text-text"
+        >
+          Social
+        </button>
         <div className="ml-auto hidden text-right text-xs text-muted md:block">
           {snapshot ? (
             <>
@@ -278,7 +288,17 @@ export function IdeApp() {
               </div>
             </>
           )}
-          <PaperTradePanel snapshot={snapshot} book={book} prices={prices} onChange={writePaperBook} />
+          <PaperTradePanel
+            snapshot={snapshot}
+            book={book}
+            prices={prices}
+            verified={verifiedBook}
+            onChange={writePaperBook}
+            onVerified={(next) => {
+              setVerifiedBook(true);
+              writePaperBook(next);
+            }}
+          />
         </section>
         <AgentsPanel
           key={snapshot?.mint ?? "none"}
@@ -289,6 +309,16 @@ export function IdeApp() {
       </div>
 
       {connectOpen && <ConnectPanel onClose={() => setConnectOpen(false)} />}
+      {socialOpen && (
+        <SocialPanel
+          onClose={() => setSocialOpen(false)}
+          onCopied={(bookJson) => {
+            setVerifiedBook(true);
+            window.localStorage.setItem(PAPER_STORAGE_KEY, bookJson);
+            window.dispatchEvent(new Event(PAPER_EVENT));
+          }}
+        />
+      )}
 
       <footer className="border-t border-line bg-panel px-4 py-1.5 text-[11px] leading-5 text-muted">
         Not financial advice. Memecoins are extremely risky and can go to zero. tradecursor is a

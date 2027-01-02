@@ -27,7 +27,9 @@ Open [http://localhost:3000](http://localhost:3000).
 5. Build command: `npm run build`
 6. Add `OPENAI_API_KEY` if you want the agents panel to call a model.
 
-Chart and stats work without a key. Paper trading stays in the browser. No wallet, no real transactions.
+Chart and stats work without a key. Paper trading stays in the browser unless you opt in to the paper leaderboard. Opted-in fills are priced by this server. No wallet, no real transactions.
+
+Social routes: `/api/social/leaderboard`, `/api/social/radar`, `/traders/<id>`. The local adapter writes `~/.tradecursor/social.json`. Demo traders are labeled examples.
 
 MCP endpoint: `/api/mcp` (streamable HTTP). Claude Code and Codex CLIs can power the agents only when this server runs locally, for example via `tradecursor web`. A remote deploy needs `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`.
 
