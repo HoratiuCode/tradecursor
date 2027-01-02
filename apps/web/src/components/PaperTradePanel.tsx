@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatUsd } from "@tradecursor/core/format";
 import { buyPaper, emptyBook, markToMarket, sellPaper } from "@tradecursor/core/paper";
 import type { PaperBook, TokenSnapshot } from "@tradecursor/core/types";
+import { SOCIAL_PROFILE_EVENT, loadSocialProfile, usesVerifiedPaperTrades } from "@/lib/social-profile";
 
 type Props = {
   snapshot: TokenSnapshot | null;
@@ -20,10 +21,22 @@ export function PaperTradePanel({ snapshot, book, prices, onChange, verified, on
   const [optedIn, setOptedIn] = useState(Boolean(verified));
 
   useEffect(() => {
-    fetch("/api/social/me")
-      .then((response) => response.json())
-      .then((data: { profile?: { optedIn?: boolean } }) => setOptedIn(Boolean(data.profile?.optedIn)))
-      .catch(() => setOptedIn(false));
+    let cancelled = false;
+    const refresh = () => {
+      loadSocialProfile()
+        .then((data) => {
+          if (!cancelled) setOptedIn(usesVerifiedPaperTrades(Boolean(data.profile?.optedIn)));
+        })
+        .catch(() => {
+          if (!cancelled) setOptedIn(false);
+        });
+    };
+    refresh();
+    window.addEventListener(SOCIAL_PROFILE_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(SOCIAL_PROFILE_EVENT, refresh);
+    };
   }, [verified]);
   const price = snapshot?.pair.priceUsd ?? null;
   const position = snapshot
@@ -49,7 +62,7 @@ export function PaperTradePanel({ snapshot, book, prices, onChange, verified, on
 
   function buy() {
     if (!snapshot || price == null) return;
-    if (optedIn) {
+    if (usesVerifiedPaperTrades(optedIn)) {
       void verifiedTrade("buy")
         .then(() => setError(null))
         .catch((err: unknown) => setError(err instanceof Error ? err.message : "Paper buy failed"));
@@ -72,7 +85,7 @@ export function PaperTradePanel({ snapshot, book, prices, onChange, verified, on
 
   function sellAll() {
     if (!snapshot || !position || price == null) return;
-    if (optedIn) {
+    if (usesVerifiedPaperTrades(optedIn)) {
       void verifiedTrade("sell")
         .then(() => setError(null))
         .catch((err: unknown) => setError(err instanceof Error ? err.message : "Paper sell failed"));

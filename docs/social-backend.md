@@ -16,6 +16,8 @@ tradecursor ships a local demo adapter today. A hosted backend can replace it la
 - Demo traders are seeded with `isDemo: true` and names that start with `Demo ·`.
 - Trade requests may include mint, side, USD size, or quantity. Any client `price` is discarded.
 - The server calls a price oracle (DexScreener today), stores that price, source, and fetch time, then computes PnL from those stored fills.
+- Web identity is an httpOnly `tc_session` cookie with a random token. The server stores only the token hash and maps it to the public trader id. A public profile id is not accepted as authorization.
+- Paper-trade mutations are serialized across the full read, market-price check, update, and write so overlapping fills are not dropped.
 
 The local adapter persists to `~/.tradecursor/social.json`, or `TRADECURSOR_SOCIAL_PATH` when set. It is a single-machine demo store, not a multi-user public backend.
 
@@ -47,6 +49,12 @@ create table paper_positions (
   avg_price numeric not null,
   opened_at timestamptz not null,
   primary key (trader_id, mint)
+);
+
+create table trader_sessions (
+  token_hash text primary key,
+  trader_id text not null references traders(id),
+  created_at timestamptz not null default now()
 );
 
 create table paper_fills (

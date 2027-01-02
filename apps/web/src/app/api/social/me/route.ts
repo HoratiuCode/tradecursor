@@ -1,16 +1,16 @@
 import { connection } from "next/server";
-import { socialService, traderIdFromCookie } from "@/lib/social-server";
+import { socialService, traderIdFromSession } from "@/lib/social-server";
 
 export async function GET() {
   await connection();
-  const id = await traderIdFromCookie();
+  const id = await traderIdFromSession();
   const profile = await socialService().ensureProfile(id);
   return Response.json({ profile });
 }
 
 export async function POST(request: Request) {
   await connection();
-  const id = await traderIdFromCookie();
+  const id = await traderIdFromSession();
   const body = (await request.json()) as { displayName?: string; optedIn?: boolean };
   try {
     const service = socialService();

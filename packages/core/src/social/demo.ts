@@ -128,5 +128,5 @@ export function withDemoTraders(db: SocialDatabase, now = Date.now()): SocialDat
     books[trader.id] = replayFills(normalized);
   }
 
-  return { profiles, fills, books };
+  return { profiles, fills, books, sessions: db.sessions ?? {} };
 }

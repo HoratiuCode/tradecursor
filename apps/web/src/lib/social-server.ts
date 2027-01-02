@@ -1,22 +1,36 @@
 import { cookies } from "next/headers";
-import { createSocialService, fileSocialStore } from "@tradecursor/core";
+import {
+  createSocialService,
+  fileSocialStore,
+  newSessionToken,
+  newTraderId,
+} from "@tradecursor/core";
 
-const COOKIE = "tc_trader";
+const SESSION_COOKIE = "tc_session";
+const LEGACY_COOKIE = "tc_trader";
+
+const store = fileSocialStore();
 
 export function socialService() {
-  return createSocialService(fileSocialStore());
+  return createSocialService(store);
 }
 
-export async function traderIdFromCookie() {
+export async function traderIdFromSession() {
   const jar = await cookies();
-  const existing = jar.get(COOKIE)?.value;
-  if (existing) return existing;
-  const id = `local-${crypto.randomUUID()}`;
-  jar.set(COOKIE, id, {
+  const service = socialService();
+  const existing = jar.get(SESSION_COOKIE)?.value ?? "";
+  const mapped = existing ? await service.traderIdForSession(existing) : null;
+  if (mapped) return mapped;
+
+  const token = newSessionToken();
+  const traderId = newTraderId();
+  await service.bindSession(token, traderId);
+  jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
-  return id;
+  jar.set(LEGACY_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+  return traderId;
 }

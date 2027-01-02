@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { LeaderboardRow, RadarTrade, SocialProfile, TopBoughtToken } from "@tradecursor/core";
+import { loadSocialProfile, notifySocialProfileChanged } from "@/lib/social-profile";
 
 type Board = {
   rows: LeaderboardRow[];
@@ -38,10 +39,10 @@ export function SocialPanel({
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/social/me")
-      .then((response) => response.json())
-      .then((data: { profile: SocialProfile }) => {
-        setProfile(data.profile);
+    loadSocialProfile()
+      .then((data) => {
+        if (!data.profile) throw new Error("missing profile");
+        setProfile(data.profile as SocialProfile);
         setName(data.profile.displayName);
       })
       .catch(() => setMessage("Could not load your trader profile."));
@@ -94,6 +95,7 @@ export function SocialPanel({
       return;
     }
     setProfile(data.profile);
+    notifySocialProfileChanged();
     setMessage(data.profile.optedIn ? "You are on the public paper leaderboard." : "You are hidden from the leaderboard.");
   }
 
