@@ -19,5 +19,8 @@ export function supabaseSocialStore(): SocialStore {
     async write(): Promise<void> {
       unavailable();
     },
+    async mutate(): Promise<never> {
+      return unavailable();
+    },
   };
 }

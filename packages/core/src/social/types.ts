@@ -90,11 +90,15 @@ export type SocialDatabase = {
   profiles: SocialProfile[];
   fills: SocialFill[];
   books: Record<string, PaperBook>;
+  /** sha256(session token) -> public trader id. The raw token stays in the httpOnly cookie. */
+  sessions: Record<string, string>;
 };
 
 export interface SocialStore {
   read(): Promise<SocialDatabase>;
   write(db: SocialDatabase): Promise<void>;
+  /** Serializes a full read, validate, update, and write. */
+  mutate<T>(task: (db: SocialDatabase) => Promise<{ db: SocialDatabase; result: T }>): Promise<T>;
 }
 
 export const SOCIAL_STARTING_CASH = 10_000;

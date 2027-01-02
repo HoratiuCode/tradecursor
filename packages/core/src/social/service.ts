@@ -1,6 +1,7 @@
 import { loadTokenSnapshot } from "../dexscreener";
 import { emptyBook } from "../paper";
 import { isSolanaAddress } from "../solana";
+import { hashSessionToken, isOpaqueSessionToken } from "./session";
 import { rankTraders, replayFills, scoreTrader } from "./stats";
 import type {
   LeaderboardSort,
@@ -64,58 +65,30 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
     return store.read();
   }
 
-  async function save(db: SocialDatabase) {
-    await store.write(db);
+  function ensureProfileIn(db: SocialDatabase, id: string): SocialProfile {
+    const existing = db.profiles.find((profile) => profile.id === id);
+    if (existing) return existing;
+    const profile: SocialProfile = {
+      id,
+      displayName: "",
+      optedIn: false,
+      isDemo: false,
+      createdAt: Date.now(),
+    };
+    db.profiles.push(profile);
+    db.books[id] = emptyBook();
+    db.books[id].cashUsd = SOCIAL_STARTING_CASH;
+    return profile;
   }
 
-  return {
-    async ensureProfile(id: string): Promise<SocialProfile> {
-      const db = await load();
-      const existing = db.profiles.find((profile) => profile.id === id);
-      if (existing) return existing;
-      const profile: SocialProfile = {
-        id,
-        displayName: "",
-        optedIn: false,
-        isDemo: false,
-        createdAt: Date.now(),
-      };
-      db.profiles.push(profile);
-      db.books[id] = emptyBook();
-      db.books[id].cashUsd = SOCIAL_STARTING_CASH;
-      await save(db);
-      return profile;
-    },
-
-    async updateProfile(id: string, input: { displayName: string; optedIn: boolean }) {
-      const displayName = input.displayName.trim();
-      if (input.optedIn && !NAME_PATTERN.test(displayName)) {
-        throw new Error("Display name must be 2-24 letters, numbers, spaces, dots, or dashes.");
-      }
-      if (displayName.toLowerCase().startsWith("demo")) {
-        throw new Error("Display names cannot start with Demo.");
-      }
-      const db = await load();
-      const profile = db.profiles.find((item) => item.id === id);
-      if (!profile || profile.isDemo) throw new Error("Profile not found.");
-      profile.displayName = displayName;
-      profile.optedIn = input.optedIn;
-      if (!db.books[id]) {
-        db.books[id] = emptyBook();
-        db.books[id].cashUsd = SOCIAL_STARTING_CASH;
-      }
-      await save(db);
-      return profile;
-    },
-
-    async executeTrade(
-      traderId: string,
-      input: { mint: string; side: "buy" | "sell"; usd?: number; qty?: number; price?: unknown },
-    ) {
+  async function executeTradeIn(
+    db: SocialDatabase,
+    traderId: string,
+    input: { mint: string; side: "buy" | "sell"; usd?: number; qty?: number; price?: unknown },
+  ) {
       // Client-submitted prices are discarded. The oracle price is the fill price.
       void input.price;
       if (!isSolanaAddress(input.mint)) throw new Error("Provide a valid Solana mint.");
-      const db = await load();
       const profile = db.profiles.find((item) => item.id === traderId);
       if (!profile || profile.isDemo) throw new Error("Profile not found.");
       if (!profile.optedIn) throw new Error("Opt in with a display name before leaderboard trades.");
@@ -168,20 +141,79 @@ export function createSocialService(store: SocialStore, oracle: PriceOracle = de
       const fills = [...db.fills, fill];
       db.fills = fills;
       db.books[traderId] = replayFills(fills.filter((item) => item.traderId === traderId));
-      await save(db);
       return { fill, book: db.books[traderId], quote };
+  }
+
+  return {
+    async ensureProfile(id: string): Promise<SocialProfile> {
+      return store.mutate(async (db) => {
+        const profile = ensureProfileIn(db, id);
+        return { db, result: profile };
+      });
+    },
+
+    async traderIdForSession(token: string): Promise<string | null> {
+      if (!isOpaqueSessionToken(token)) return null;
+      const db = await load();
+      return db.sessions[hashSessionToken(token)] ?? null;
+    },
+
+    async bindSession(token: string, traderId: string) {
+      if (!isOpaqueSessionToken(token)) throw new Error("Session token is invalid.");
+      return store.mutate(async (db) => {
+        ensureProfileIn(db, traderId);
+        db.sessions[hashSessionToken(token)] = traderId;
+        return { db, result: traderId };
+      });
+    },
+
+    async updateProfile(id: string, input: { displayName: string; optedIn: boolean }) {
+      const displayName = input.displayName.trim();
+      if (input.optedIn && !NAME_PATTERN.test(displayName)) {
+        throw new Error("Display name must be 2-24 letters, numbers, spaces, dots, or dashes.");
+      }
+      if (displayName.toLowerCase().startsWith("demo")) {
+        throw new Error("Display names cannot start with Demo.");
+      }
+      return store.mutate(async (db) => {
+        const profile = db.profiles.find((item) => item.id === id);
+        if (!profile || profile.isDemo) throw new Error("Profile not found.");
+        profile.displayName = displayName;
+        profile.optedIn = input.optedIn;
+        if (!db.books[id]) {
+          db.books[id] = emptyBook();
+          db.books[id].cashUsd = SOCIAL_STARTING_CASH;
+        }
+        return { db, result: profile };
+      });
+    },
+
+    async executeTrade(
+      traderId: string,
+      input: { mint: string; side: "buy" | "sell"; usd?: number; qty?: number; price?: unknown },
+    ) {
+      return store.mutate(async (db) => {
+        const result = await executeTradeIn(db, traderId, input);
+        return { db, result };
+      });
     },
 
     async copyTrade(traderId: string, radarFillId: string) {
-      const db = await load();
-      const source = db.fills.find((fill) => fill.id === radarFillId);
-      if (!source) throw new Error("That radar trade is no longer available.");
-      const sourceProfile = db.profiles.find((profile) => profile.id === source.traderId);
-      if (!sourceProfile?.optedIn) throw new Error("That trader is not public.");
-      if (source.side === "buy") {
-        return this.executeTrade(traderId, { mint: source.mint, side: "buy", usd: Math.min(source.usd, 2500) });
-      }
-      return this.executeTrade(traderId, { mint: source.mint, side: "sell" });
+      return store.mutate(async (db) => {
+        const source = db.fills.find((fill) => fill.id === radarFillId);
+        if (!source) throw new Error("That radar trade is no longer available.");
+        const sourceProfile = db.profiles.find((profile) => profile.id === source.traderId);
+        if (!sourceProfile?.optedIn) throw new Error("That trader is not public.");
+        const result =
+          source.side === "buy"
+            ? await executeTradeIn(db, traderId, {
+                mint: source.mint,
+                side: "buy",
+                usd: Math.min(source.usd, 2500),
+              })
+            : await executeTradeIn(db, traderId, { mint: source.mint, side: "sell" });
+        return { db, result };
+      });
     },
 
     async leaderboard(window: LeaderboardWindow, sort: LeaderboardSort, now = Date.now()) {

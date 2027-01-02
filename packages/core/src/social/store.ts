@@ -4,20 +4,63 @@ import path from "node:path";
 import { withDemoTraders } from "./demo";
 import type { SocialDatabase, SocialStore } from "./types";
 
+const queues = new Map<string, Promise<unknown>>();
+
 export function emptySocialDatabase(): SocialDatabase {
-  return { profiles: [], fills: [], books: {} };
+  return { profiles: [], fills: [], books: {}, sessions: {} };
+}
+
+function normalize(db: Partial<SocialDatabase> | null | undefined): SocialDatabase {
+  return withDemoTraders({
+    profiles: Array.isArray(db?.profiles) ? db.profiles : [],
+    fills: Array.isArray(db?.fills) ? db.fills : [],
+    books: db?.books && typeof db.books === "object" ? db.books : {},
+    sessions: db?.sessions && typeof db.sessions === "object" ? db.sessions : {},
+  });
+}
+
+function enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = queues.get(key) ?? Promise.resolve();
+  const next = previous.then(task, task);
+  queues.set(
+    key,
+    next.then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
+  return next;
+}
+
+function lockedStore(
+  key: string,
+  readDb: () => Promise<SocialDatabase>,
+  writeDb: (db: SocialDatabase) => Promise<void>,
+): SocialStore {
+  return {
+    read: readDb,
+    write: writeDb,
+    mutate(task) {
+      return enqueue(key, async () => {
+        const current = await readDb();
+        const updated = await task(structuredClone(current));
+        await writeDb(updated.db);
+        return updated.result;
+      });
+    },
+  };
 }
 
 export function memorySocialStore(initial: SocialDatabase = emptySocialDatabase()): SocialStore {
-  let db = withDemoTraders(initial);
-  return {
-    async read() {
-      return db;
+  let db = normalize(initial);
+  const key = `memory-${Math.random().toString(16).slice(2)}`;
+  return lockedStore(
+    key,
+    async () => structuredClone(db),
+    async (next) => {
+      db = structuredClone(next);
     },
-    async write(next) {
-      db = next;
-    },
-  };
+  );
 }
 
 export function socialStorePath() {
@@ -25,31 +68,26 @@ export function socialStorePath() {
 }
 
 export function fileSocialStore(filePath = socialStorePath()): SocialStore {
-  return {
-    async read() {
-      try {
-        const parsed = JSON.parse(readFileSync(filePath, "utf8")) as SocialDatabase;
-        const raw = {
-          profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
-          fills: Array.isArray(parsed.fills) ? parsed.fills : [],
-          books: parsed.books && typeof parsed.books === "object" ? parsed.books : {},
-        };
-        const db = withDemoTraders(raw);
-        if (db.profiles.length !== raw.profiles.length) {
-          mkdirSync(path.dirname(filePath), { recursive: true });
-          writeFileSync(filePath, JSON.stringify(db, null, 2));
-        }
-        return db;
-      } catch {
-        const db = withDemoTraders(emptySocialDatabase());
+  async function readDb() {
+    try {
+      const parsed = JSON.parse(readFileSync(filePath, "utf8")) as SocialDatabase;
+      const rawCount = Array.isArray(parsed.profiles) ? parsed.profiles.length : 0;
+      const db = normalize(parsed);
+      if (db.profiles.length !== rawCount) {
         mkdirSync(path.dirname(filePath), { recursive: true });
         writeFileSync(filePath, JSON.stringify(db, null, 2));
-        return db;
       }
-    },
-    async write(db) {
+      return db;
+    } catch {
+      const db = normalize(emptySocialDatabase());
       mkdirSync(path.dirname(filePath), { recursive: true });
       writeFileSync(filePath, JSON.stringify(db, null, 2));
-    },
-  };
+      return db;
+    }
+  }
+
+  return lockedStore(filePath, readDb, async (db) => {
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    writeFileSync(filePath, JSON.stringify(db, null, 2));
+  });
 }

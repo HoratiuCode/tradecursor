@@ -24,3 +24,4 @@ export * from "./social/demo";
 export * from "./social/store";
 export * from "./social/service";
 export { supabaseSocialStore } from "./social/supabase-store";
+export { hashSessionToken, isOpaqueSessionToken, newSessionToken, newTraderId } from "./social/session";

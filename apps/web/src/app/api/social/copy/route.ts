@@ -1,9 +1,9 @@
 import { connection } from "next/server";
-import { socialService, traderIdFromCookie } from "@/lib/social-server";
+import { socialService, traderIdFromSession } from "@/lib/social-server";
 
 export async function POST(request: Request) {
   await connection();
-  const id = await traderIdFromCookie();
+  const id = await traderIdFromSession();
   const body = (await request.json()) as { fillId?: string };
   try {
     const service = socialService();
