@@ -25,3 +25,13 @@ export * from "./social/store";
 export * from "./social/service";
 export { supabaseSocialStore } from "./social/supabase-store";
 export { hashSessionToken, isOpaqueSessionToken, newSessionToken, newTraderId } from "./social/session";
+export {
+  AVATAR_MAX_BYTES,
+  AVATAR_SIZE,
+  PRESET_AVATAR_IDS,
+  avatarInitials,
+  defaultAvatarId,
+  detectImageType,
+  isPresetAvatarId,
+  renderPresetAvatar,
+} from "./social/avatars";

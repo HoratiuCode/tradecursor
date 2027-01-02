@@ -14,6 +14,7 @@ import {
   runAgents,
   type LeaderboardWindow,
   type RadarTrade,
+  avatarInitials,
   searchSolanaTokens,
   sellPaper,
   shortenAddress,
@@ -768,7 +769,7 @@ export async function renderTui(props: Props) {
         `window ${boardWindow} · click a row to cycle 24h / 7d / all-time · Esc closes`,
         ...board.rows.map(
           (row) =>
-            `${String(row.rank).padStart(2, " ")} ${row.displayName}${row.isDemo ? " [Demo]" : ""}  ${row.pnlPct.toFixed(2)}%  win ${row.winRate == null ? "—" : `${row.winRate.toFixed(0)}%`}  n ${row.trades}`,
+            `${String(row.rank).padStart(2, " ")} [${avatarInitials(row.displayName)}] ${row.displayName}${row.isDemo ? " [Demo]" : ""}  ${row.pnlPct.toFixed(2)}%  win ${row.winRate == null ? "—" : `${row.winRate.toFixed(0)}%`}  n ${row.trades}`,
         ),
         "Paper only. Demo traders are examples, not real users.",
       ]);
@@ -795,7 +796,7 @@ export async function renderTui(props: Props) {
         `most bought 1h: ${bought || "none"} · click a trade to copy to paper`,
         ...radar.trades.map(
           (trade) =>
-            `${trade.displayName}${trade.isDemo ? " [Demo]" : ""}  ${trade.side} ${trade.symbol}  $${trade.usd.toFixed(0)}`,
+            `[${avatarInitials(trade.displayName)}] ${trade.displayName}${trade.isDemo ? " [Demo]" : ""}  ${trade.side} ${trade.symbol}  $${trade.usd.toFixed(0)}`,
         ),
         "Paper only. Radar is not a financial signal.",
       ]);

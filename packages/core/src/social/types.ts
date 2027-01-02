@@ -9,6 +9,9 @@ export type SocialProfile = {
   optedIn: boolean;
   isDemo: boolean;
   createdAt: number;
+  avatarId: string;
+  avatarKind: "preset" | "upload";
+  avatarUpdatedAt: number;
 };
 
 export type SocialFill = {
@@ -40,6 +43,9 @@ export type TraderStats = {
   traderId: string;
   displayName: string;
   isDemo: boolean;
+  avatarId: string;
+  avatarKind: "preset" | "upload";
+  avatarUpdatedAt: number;
   pnlPct: number;
   winRate: number | null;
   trades: number;
@@ -63,6 +69,7 @@ export type RadarTrade = {
   traderId: string;
   displayName: string;
   isDemo: boolean;
+  avatarUpdatedAt: number;
   mint: string;
   symbol: string;
   side: "buy" | "sell";
@@ -99,6 +106,8 @@ export interface SocialStore {
   write(db: SocialDatabase): Promise<void>;
   /** Serializes a full read, validate, update, and write. */
   mutate<T>(task: (db: SocialDatabase) => Promise<{ db: SocialDatabase; result: T }>): Promise<T>;
+  readAvatar(traderId: string): Promise<{ mime: string; bytes: Uint8Array } | null>;
+  writeAvatar(traderId: string, avatar: { mime: string; bytes: Uint8Array }): Promise<void>;
 }
 
 export const SOCIAL_STARTING_CASH = 10_000;

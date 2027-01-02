@@ -22,5 +22,11 @@ export function supabaseSocialStore(): SocialStore {
     async mutate(): Promise<never> {
       return unavailable();
     },
+    async readAvatar(): Promise<null> {
+      return unavailable();
+    },
+    async writeAvatar(): Promise<void> {
+      unavailable();
+    },
   };
 }
